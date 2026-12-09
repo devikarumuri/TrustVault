@@ -136,6 +136,17 @@ def test_deployment_artifacts_and_secret_hygiene():
     run_src = (root / "run.py").read_text(encoding="utf-8")
     assert run_src.index("load_dotenv") < run_src.index("from app import create_app")
 
+    render_yaml = (root / "render.yaml").read_text(encoding="utf-8")
+    assert "runtime: python" in render_yaml
+    assert "preDeployCommand: flask db upgrade" in render_yaml
+    assert "startCommand: gunicorn --config gunicorn.conf.py run:app" in render_yaml
+    assert "healthCheckPath: /health" in render_yaml
+    assert "mountPath: /var/data/trustvault/uploads" in render_yaml
+    assert "key: SECRET_KEY" in render_yaml
+    assert "key: AUDIT_HMAC_KEY" in render_yaml
+    assert "key: DATABASE_URL" in render_yaml
+    assert "generateValue: true" in render_yaml
+
 
 def test_security_guarantees_g1_through_g5_end_to_end(app, client):
     """End-to-end verification of G1–G5."""

@@ -1,0 +1,48 @@
+services:
+  - type: web
+    name: trustvault-web
+    runtime: python
+    plan: starter
+    buildCommand: pip install -r requirements.txt
+    preDeployCommand: flask db upgrade
+    startCommand: gunicorn --config gunicorn.conf.py run:app
+    healthCheckPath: /health
+    disk:
+      name: trustvault-uploads
+      mountPath: /var/data/trustvault/uploads
+      sizeGB: 1
+    envVars:
+      - key: FLASK_APP
+        value: run.py
+      - key: FLASK_ENV
+        value: production
+      - key: ENABLE_PROXY_FIX
+        value: "true"
+      - key: UPLOAD_FOLDER
+        value: /var/data/trustvault/uploads
+      - key: SECRET_KEY
+        generateValue: true
+      - key: AUDIT_HMAC_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: trustvault-db
+          property: connectionString
+      - key: DB_POOL_SIZE
+        value: "5"
+      - key: DB_MAX_OVERFLOW
+        value: "10"
+      - key: DB_POOL_RECYCLE
+        value: "1800"
+      - key: DB_POOL_TIMEOUT
+        value: "30"
+      - key: WEB_CONCURRENCY
+        value: "2"
+      - key: GUNICORN_THREADS
+        value: "4"
+
+databases:
+  - name: trustvault-db
+    plan: basic-256mb
+    databaseName: trustvault_db
+    user: trustvault_user

@@ -250,16 +250,16 @@ Records security-relevant actions (`actor_id`, `document_id`, `target_user_id`, 
 
 ---
 
-## Production Deployment Guide (Phase 7)
+## Production Deployment Guide (Phase 7 & Render Blueprint)
 
 1. **Deployment Artifacts:**
+   - [render.yaml](render.yaml): Render Blueprint defining the `trustvault-web` Python web service (`plan: starter`, `preDeployCommand: flask db upgrade`, `startCommand: gunicorn --config gunicorn.conf.py run:app`, `healthCheckPath: /health`, persistent private disk mounted at `/var/data/trustvault/uploads`) and managed PostgreSQL database `trustvault-db` (`trustvault_db` / `trustvault_user`), with `generateValue: true` for `SECRET_KEY` and `AUDIT_HMAC_KEY` and `fromDatabase` wiring for `DATABASE_URL`.
    - `Procfile`: `release: flask db upgrade` and `web: gunicorn --config gunicorn.conf.py run:app`
    - `gunicorn.conf.py`: Binds `0.0.0.0:$PORT`, uses `gthread` workers (`WEB_CONCURRENCY=2`, `GUNICORN_THREADS=4`), logs to stdout/stderr, and trusts reverse-proxy headers (`FORWARDED_ALLOW_IPS`).
    - Healthcheck endpoint: `GET /health` returns `200 {"status": "healthy"}` or `503 {"status": "unhealthy"}` without exposing secrets.
-2. **Required Environment Variables (Never Commit to GitHub):**
-   - `FLASK_ENV=production` (`DEBUG=False`, `TESTING=False`, `SESSION_COOKIE_SECURE=True`, `WTF_CSRF_ENABLED=True`, `ProxyFix` enabled)
-   - `SECRET_KEY` and `AUDIT_HMAC_KEY` (separate cryptographically random 32+ byte secrets)
-   - `DATABASE_URL` (hosted PostgreSQL connection string; `postgres://` is automatically normalized to `postgresql+psycopg2://`; SQLite is rejected in production)
-   - `UPLOAD_FOLDER` (mount a persistent private disk outside `app/static/`, e.g. `/var/data/trustvault/uploads`, so uploaded files survive container restarts)
-3. **Database Migration & Role Hardening:**
-   - Run `flask db upgrade` (`4149add8f5e0 -> 9b7d2c4e1a30`) as the schema owner (`trustvault_user`), then switch `DATABASE_URL` to the non-owner `trustvault_app` runtime role with `UPDATE, DELETE, TRUNCATE` revoked on `audit_logs`.
+2. **Deploying via Render Blueprint:**
+   1. Connect your private GitHub repository (`https://github.com/devikarumuri/TrustVault`) in the Render Dashboard under **Blueprints -> New Blueprint Instance**.
+   2. Render reads `render.yaml`, provisions `trustvault-db` and `trustvault-web`, mounts `/var/data/trustvault/uploads` outside `app/static/`, generates `SECRET_KEY` and `AUDIT_HMAC_KEY`, wires `DATABASE_URL`, runs `pip install -r requirements.txt`, executes `flask db upgrade` (`4149add8f5e0 -> 9b7d2c4e1a30`), and boots Gunicorn.
+   3. Verify `GET /health` returns HTTP `200 {"status": "healthy"}` over HTTPS.
+3. **Post-Deploy Least-Privilege Database Role Hardening:**
+   - After `flask db upgrade` completes as `trustvault_user` (schema owner), connect to `trustvault_db` as `trustvault_user` (or admin) and apply the `trustvault_app` SQL grants from the PostgreSQL section above (`REVOKE UPDATE, DELETE, TRUNCATE ON TABLE audit_logs FROM trustvault_app;`), then update `DATABASE_URL` in Render's **Environment** tab to use `trustvault_app`.
