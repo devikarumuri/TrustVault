@@ -1,0 +1,29 @@
+# Environment secrets
+.env
+.env.*
+!.env.example
+
+# Python bytecode and virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+
+# Uploaded private documents (never commit user files)
+uploads/*
+!uploads/.gitkeep
+
+# Flask instance and test artifacts
+instance/
+.pytest_cache/
+.coverage
+htmlcov/
+*.db
+*.sqlite3
+
+# Logs and OS files
+*.log
+.DS_Store
+Thumbs.db

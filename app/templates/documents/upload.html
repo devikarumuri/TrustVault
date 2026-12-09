@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}Upload Document{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-12 col-md-8 col-lg-6">
+    <div class="tv-auth-card">
+      <div class="tv-auth-header">
+        <h1 class="h4 mb-1 fw-bold">Upload Confidential Document</h1>
+        <p class="mb-0 small opacity-75">
+          Files are stored privately outside static assets with SHA-256 integrity verification.
+        </p>
+      </div>
+
+      <div class="p-4">
+        <form
+          method="POST"
+          action="{{ url_for('documents.upload') }}"
+          enctype="multipart/form-data"
+          class="upload-progress-form"
+          novalidate
+        >
+          {{ form.hidden_tag() }}
+
+          <div class="mb-3">
+            <label for="{{ form.title.id }}" class="form-label fw-semibold">
+              {{ form.title.label.text }}
+            </label>
+            {{ form.title(
+              class="form-control" + (" is-invalid" if form.title.errors else ""),
+              placeholder="e.g. Q4 Security Audit Report"
+            ) }}
+            {% for error in form.title.errors %}
+              <div class="invalid-feedback d-block">{{ error }}</div>
+            {% endfor %}
+          </div>
+
+          <div class="mb-3">
+            <label for="{{ form.file.id }}" class="form-label fw-semibold">
+              {{ form.file.label.text }}
+            </label>
+            {{ form.file(
+              class="form-control" + (" is-invalid" if form.file.errors else ""),
+              accept="." + (allowed_extensions|join(",.")|lower)
+            ) }}
+            <div class="form-text">
+              Supported formats: {{ allowed_extensions|join(", ") }} &middot; Maximum size: {{ max_upload_label }}.
+            </div>
+            {% for error in form.file.errors %}
+              <div class="invalid-feedback d-block">{{ error }}</div>
+            {% endfor %}
+          </div>
+
+          <div class="upload-progress-container d-none mb-3">
+            <div class="small fw-semibold mb-1 text-primary">
+              Uploading and computing SHA-256 checksum...
+            </div>
+            <div class="progress" role="progressbar" aria-label="Upload progress" aria-valuenow="100" aria-valuemin="0" aria-valuemax="100">
+              <div class="progress-bar progress-bar-striped progress-bar-animated bg-primary w-100"></div>
+            </div>
+          </div>
+
+          <div class="d-flex justify-content-between align-items-center gap-2 mt-4">
+            <a href="{{ url_for('documents.list_documents') }}" class="btn btn-outline-secondary">
+              Back to My Documents
+            </a>
+            {{ form.submit(class="btn tv-btn-navy upload-submit-btn") }}
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/documents.js') }}"></script>
+{% endblock %}

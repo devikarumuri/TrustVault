@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+{% block title %}Audit Log - {{ document.title }}{% endblock %}
+
+{% block content %}
+<div class="tv-hero-banner p-4 p-md-5 mb-4">
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+    <div>
+      <span class="badge tv-badge-navy mb-2">Document Audit History</span>
+      <h1 class="h3 fw-bold mb-1">{{ document.title }}</h1>
+      <p class="mb-0 opacity-75">
+        {{ document.original_filename }} &middot; Owner: @{{ document.owner.username }}
+        {% if document.is_deleted %}
+          &middot; <span class="badge text-bg-secondary">Soft-Deleted</span>
+        {% endif %}
+      </p>
+    </div>
+    <div class="d-flex flex-wrap gap-2 align-items-center">
+      <span class="badge {% if report.is_valid %}text-bg-success{% else %}text-bg-danger{% endif %} px-3 py-2">
+        Integrity: {{ report.status }}
+      </span>
+      <a
+        href="{{ url_for('audit.verify_document_audit', public_id=document.public_id) }}"
+        class="btn btn-light fw-semibold text-dark"
+      >
+        Verify Hash Chain
+      </a>
+      <a href="{{ url_for('documents.list_documents') }}" class="btn btn-outline-light">
+        Back to Documents
+      </a>
+    </div>
+  </div>
+</div>
+
+<div class="tv-card p-4">
+  <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 mb-3">
+    <div>
+      <h2 class="h5 fw-bold mb-0">Audit Events ({{ pagination.total }})</h2>
+      <p class="small tv-muted mb-0">
+        Read-only view showing actor, action, document, target user, timestamp, and outcome.
+      </p>
+    </div>
+    <span class="small tv-muted">
+      Page {{ pagination.page }} of {{ pagination.pages or 1 }}
+    </span>
+  </div>
+
+  {% if entries %}
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th scope="col">Timestamp (UTC)</th>
+            <th scope="col">Actor</th>
+            <th scope="col">Action</th>
+            <th scope="col">Document</th>
+            <th scope="col">Target User</th>
+            <th scope="col">Outcome</th>
+            <th scope="col">Hash Prefix</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for entry in entries %}
+            <tr>
+              <td class="small text-nowrap">
+                {{ entry.created_at.strftime("%Y-%m-%d %H:%M:%S") }}
+              </td>
+              <td class="small">
+                {% if entry.actor %}
+                  <div class="fw-semibold">{{ entry.actor.full_name }}</div>
+                  <div class="tv-muted">@{{ entry.actor.username }}</div>
+                {% else %}
+                  <span class="tv-muted">System</span>
+                {% endif %}
+              </td>
+              <td><code>{{ entry.action }}</code></td>
+              <td class="small">{{ document.title }}</td>
+              <td class="small">
+                {% if entry.target_user %}
+                  <div>{{ entry.target_user.full_name }}</div>
+                  <div class="tv-muted">@{{ entry.target_user.username }}</div>
+                {% else %}
+                  <span class="tv-muted">-</span>
+                {% endif %}
+              </td>
+              <td>
+                {% if entry.outcome == "SUCCESS" %}
+                  <span class="badge text-bg-success">{{ entry.outcome }}</span>
+                {% elif entry.outcome == "DENIED" %}
+                  <span class="badge text-bg-warning">{{ entry.outcome }}</span>
+                {% else %}
+                  <span class="badge text-bg-danger">{{ entry.outcome }}</span>
+                {% endif %}
+              </td>
+              <td class="small">
+                <code>{{ entry.entry_hash[:12] }}&hellip;</code>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% if pagination.pages > 1 %}
+      <nav aria-label="Document audit pagination" class="mt-4">
+        <ul class="pagination justify-content-center mb-0">
+          <li class="page-item {% if not pagination.has_prev %}disabled{% endif %}">
+            <a
+              class="page-link"
+              href="{{ url_for('audit.document_audit_log', public_id=document.public_id, page=pagination.prev_num, per_page=per_page) if pagination.has_prev else '#' }}"
+            >
+              Previous
+            </a>
+          </li>
+          {% for p in pagination.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+            {% if p %}
+              <li class="page-item {% if p == pagination.page %}active{% endif %}">
+                <a
+                  class="page-link"
+                  href="{{ url_for('audit.document_audit_log', public_id=document.public_id, page=p, per_page=per_page) }}"
+                >
+                  {{ p }}
+                </a>
+              </li>
+            {% else %}
+              <li class="page-item disabled"><span class="page-link">&hellip;</span></li>
+            {% endif %}
+          {% endfor %}
+          <li class="page-item {% if not pagination.has_next %}disabled{% endif %}">
+            <a
+              class="page-link"
+              href="{{ url_for('audit.document_audit_log', public_id=document.public_id, page=pagination.next_num, per_page=per_page) if pagination.has_next else '#' }}"
+            >
+              Next
+            </a>
+          </li>
+        </ul>
+      </nav>
+    {% endif %}
+  {% else %}
+    <p class="mb-0 tv-muted small">No audit entries were found for this document.</p>
+  {% endif %}
+</div>
+{% endblock %}

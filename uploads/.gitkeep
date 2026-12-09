@@ -1,0 +1,1 @@
+# Tracks private uploads/ directory outside app/static/. Uploaded files are ignored by Git.

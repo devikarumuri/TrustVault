@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}{{ status_code }} - {{ title }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-12 col-md-8 col-lg-6">
+    <div class="tv-card p-4 p-md-5 text-center">
+      <span class="badge text-bg-danger mb-3 px-3 py-2">HTTP {{ status_code }}</span>
+      <h1 class="h3 fw-bold mb-2">{{ title }}</h1>
+      <p class="tv-muted mb-4">{{ message }}</p>
+      <a
+        href="{{ url_for('auth.dashboard') if current_user else url_for('auth.login') }}"
+        class="btn tv-btn-navy"
+      >
+        Return to {{ 'Dashboard' if current_user else 'Sign In' }}
+      </a>
+    </div>
+  </div>
+</div>
+{% endblock %}

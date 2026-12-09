@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}Verify Audit Chain - {{ document.title }}{% endblock %}
+
+{% block content %}
+<div class="tv-hero-banner p-4 p-md-5 mb-4">
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+    <div>
+      <span class="badge tv-badge-navy mb-2">Cryptographic Verification (G5)</span>
+      <h1 class="h3 fw-bold mb-1">Audit Hash-Chain Verification</h1>
+      <p class="mb-0 opacity-75">
+        <strong>{{ document.title }}</strong> ({{ document.original_filename }}) &middot; Owner: @{{ document.owner.username }}
+      </p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      <a
+        href="{{ url_for('audit.document_audit_log', public_id=document.public_id) }}"
+        class="btn btn-light fw-semibold text-dark"
+      >
+        View Audit Events
+      </a>
+      <a href="{{ url_for('documents.list_documents') }}" class="btn btn-outline-light">
+        My Documents
+      </a>
+    </div>
+  </div>
+</div>
+
+<div class="tv-card p-4 mb-4">
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+    <div>
+      <h2 class="h5 fw-bold mb-1">Integrity Verification Status</h2>
+      <p class="small tv-muted mb-0">
+        Read-only validation of <code>previous_hash</code> -&gt; <code>entry_hash</code> linkage and HMAC signatures.
+      </p>
+    </div>
+    <div>
+      {% if report.is_valid %}
+        <span class="badge text-bg-success fs-6 px-3 py-2">
+          STATUS: {{ report.status }} &mdash; Chain Intact
+        </span>
+      {% else %}
+        <span class="badge text-bg-danger fs-6 px-3 py-2">
+          STATUS: {{ report.status }} &mdash; Tampering or Anomaly Detected
+        </span>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="row g-3">
+    <div class="col-6 col-md-3">
+      <div class="p-3 border rounded bg-light h-100">
+        <div class="small tv-muted">Global Chain</div>
+        <div class="fw-bold mt-1">
+          {% if report.global_chain_valid %}Valid{% else %}Broken / Tampered{% endif %}
+        </div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="p-3 border rounded bg-light h-100">
+        <div class="small tv-muted">Document Entries</div>
+        <div class="fw-bold mt-1">{{ report.document_entry_count }}</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="p-3 border rounded bg-light h-100">
+        <div class="small tv-muted">Total Chain Entries</div>
+        <div class="fw-bold mt-1">{{ report.total_entries_checked }}</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="p-3 border rounded bg-light h-100">
+        <div class="small tv-muted">HMAC Key Active</div>
+        <div class="fw-bold mt-1">
+          {% if report.hmac_configured %}Enabled{% else %}SHA-256 Fallback{% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="tv-card p-4">
+  <h2 class="h5 fw-bold mb-3">Detected Integrity Findings ({{ report.issues|length }})</h2>
+
+  {% if report.issues %}
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th scope="col">Entry ID</th>
+            <th scope="col">Issue Type</th>
+            <th scope="col">Description</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for issue in report.issues %}
+            <tr>
+              <td class="small">{{ issue.entry_id if issue.entry_id is not none else "N/A" }}</td>
+              <td><span class="badge text-bg-danger">{{ issue.issue_type }}</span></td>
+              <td class="small">{{ issue.message }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="alert alert-success mb-0" role="alert">
+      All {{ report.total_entries_checked }} hash-chain entries and HMAC signatures verified successfully with zero tampering detected.
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

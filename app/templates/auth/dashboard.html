@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="tv-hero-banner p-4 p-md-5 mb-4">
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+    <div>
+      <span class="badge tv-badge-navy mb-2">Authenticated Session Active</span>
+      <h1 class="h3 fw-bold mb-1">Welcome, {{ user.full_name }}</h1>
+      <p class="mb-0 opacity-75">
+        @{{ user.username }} &middot; {{ user.email }} &middot; Role:
+        <strong>{{ user.role|capitalize }}</strong>
+      </p>
+    </div>
+    <div>
+      <form method="POST" action="{{ url_for('auth.logout') }}">
+        {{ logout_form.hidden_tag() }}
+        <button type="submit" class="btn btn-light fw-semibold text-dark">
+          Sign Out
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-12 col-md-4">
+    <div class="tv-card p-4 h-100">
+      <h2 class="h6 text-uppercase fw-bold tv-muted mb-2">Account Identity</h2>
+      <p class="mb-1"><strong>Full Name:</strong> {{ user.full_name }}</p>
+      <p class="mb-1"><strong>Username:</strong> {{ user.username }}</p>
+      <p class="mb-0"><strong>Email:</strong> {{ user.email }}</p>
+    </div>
+  </div>
+
+  <div class="col-12 col-md-4">
+    <div class="tv-card p-4 h-100">
+      <h2 class="h6 text-uppercase fw-bold tv-muted mb-2">Session Security</h2>
+      <ul class="list-unstyled mb-0 small">
+        <li class="mb-1">Server-verified active session ID</li>
+        <li class="mb-1">Session rotation applied on login</li>
+        <li class="mb-0">HttpOnly &amp; SameSite cookie protection</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="col-12 col-md-4">
+    <div class="tv-card p-4 h-100 d-flex flex-column justify-content-between">
+      <div>
+        <h2 class="h6 text-uppercase fw-bold tv-muted mb-2">Private Document Vault</h2>
+        <p class="display-6 fw-bold mb-1">{{ document_count }}</p>
+        <p class="small tv-muted mb-2">
+          Private &amp; shared documents owned by your account.
+        </p>
+        <p class="small mb-3">
+          <span class="badge text-bg-light border">
+            Shared With You: {{ shared_document_count }}
+          </span>
+        </p>
+      </div>
+      <div class="d-flex flex-wrap gap-2">
+        <a href="{{ url_for('documents.list_documents') }}" class="btn tv-btn-navy btn-sm">
+          My Documents
+        </a>
+        <a href="{{ url_for('documents.upload') }}" class="btn tv-btn-outline-navy btn-sm">
+          Upload Document
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="tv-card p-4">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="h5 fw-bold mb-0">Recent Account Activity</h2>
+    <span class="badge text-bg-light border">Tamper-Evident Chain</span>
+  </div>
+
+  {% if recent_events %}
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th scope="col">Timestamp (UTC)</th>
+            <th scope="col">Action</th>
+            <th scope="col">Outcome</th>
+            <th scope="col">IP Address</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for event in recent_events %}
+            <tr>
+              <td class="small text-nowrap">
+                {{ event.created_at.strftime("%Y-%m-%d %H:%M:%S") }}
+              </td>
+              <td><code>{{ event.action }}</code></td>
+              <td>
+                {% if event.outcome == "SUCCESS" %}
+                  <span class="badge text-bg-success">{{ event.outcome }}</span>
+                {% elif event.outcome == "DENIED" %}
+                  <span class="badge text-bg-warning">{{ event.outcome }}</span>
+                {% else %}
+                  <span class="badge text-bg-danger">{{ event.outcome }}</span>
+                {% endif %}
+              </td>
+              <td class="small tv-muted">{{ event.ip_address or "N/A" }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="mb-0 tv-muted small">No audit events recorded for this account yet.</p>
+  {% endif %}
+</div>
+{% endblock %}
