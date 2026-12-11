@@ -266,8 +266,10 @@ def test_postgres_full_security_workflow_and_audit_triggers(pg_app):
         assert AuditLog.query.count() == pre_count
         report = verify_audit_chain(document_id=doc.id)
         assert report.is_valid is True
+        db.session.remove()
 
         # Safe downgrade removes triggers without deleting any audit rows.
         migrate_downgrade(directory="migrations", revision="4149add8f5e0")
         assert AuditLog.query.count() == pre_count
+        db.session.remove()
         migrate_upgrade(directory="migrations")

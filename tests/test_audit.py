@@ -255,15 +255,17 @@ def test_postgresql_triggers_reject_direct_update_and_delete(tmp_path: Path):
 
             assert AuditLog.query.count() == pre_count
             assert db.session.get(AuditLog, latest.id).outcome == latest.outcome
+            db.session.remove()
 
             # Downgrade removes triggers safely without deleting audit_logs rows.
             migrate_downgrade(directory="migrations", revision="4149add8f5e0")
             assert AuditLog.query.count() == pre_count
+            db.session.remove()
 
             # Restore head triggers.
             migrate_upgrade(directory="migrations")
         finally:
-            db.session.rollback()
+            db.session.remove()
             _reset_pg_schema()
 
 

@@ -30,9 +30,10 @@ This file documents the engineering prompts, design constraints, and architectur
 - **Phase 2 (Completed):** Authentication module (`/auth/register`, `/auth/login`, `/auth/logout`, `/auth/dashboard`), SQLAlchemy-backed `Flask-Session` server-side sessions, Alembic migrations (`migrations/`), CSRF protection, Bootstrap 5 templates, and Pytest security suite.
 - **Phase 3 (Completed):** Secure document upload, private `uploads/` storage confinement, owner-only inline viewing/download, My Documents dashboard, safe deletion, audit logging, and Pytest document security suite.
 - **Phase 4 (Completed):** Document sharing (`VIEW` / `DOWNLOAD`), reusable live server-side authorization (`app/documents/authz.py`), immediate revocation, admin sharing governance, audit logging, and Pytest security suite.
-- **Phase 5 (Implemented — SQLite Suite Passed; Live PostgreSQL Trigger Verification Pending PostgreSQL Server):** Audit log inspection UI/routes (`/audit/`, `/audit/documents/<uuid>`, `/audit/verify/<uuid>`), read-only HMAC hash-chain verification & tampering detection (`verify_audit_chain`), bulk+instance ORM guards, Alembic PostgreSQL `BEFORE UPDATE`/`BEFORE DELETE` trigger migration (`9b7d2c4e1a30`), and Pytest audit suite (`tests/test_audit.py`).
-- **Phase 6 (Implemented — Configuration, Pooling & Rollback Hardened; SQLite Suite Verified, Live PostgreSQL Suite Pending PostgreSQL Server):** Environment-driven `DATABASE_URL` / `TEST_DATABASE_URL` configuration, `redact_database_uri()`, dialect-aware PostgreSQL pooling (`DB_POOL_*`), startup/runtime/transaction rollback handling (`503`/`500`/`409`), `check_database_health()`, Alembic rollback hardening, least-privilege DB role documentation, `tests/test_database_config.py`, and `tests/test_postgres_integration.py`.
-- **Phase 7 (Implemented — Production Deployment & Final Security Preparation):** Hardened `ProductionConfig` (`DEBUG=False`, `SESSION_COOKIE_SECURE=True`, `ProxyFix`, `Strict-Transport-Security`, `Permissions-Policy`, PostgreSQL & `AUDIT_HMAC_KEY` enforced in production), `normalize_database_uri()`, `GET /health`, `gunicorn.conf.py`, `Procfile`, `requirements.txt` (`gunicorn`), `tests/test_production_readiness.py` (`67 passed, 3 skipped, 0 failed`). Magic-byte inspection, rate limiting, and live PostgreSQL/hosted deployment verification remain pending deployment.
+- **Phase 5 (Completed):** Audit log inspection UI/routes (`/audit/`, `/audit/documents/<uuid>`, `/audit/verify/<uuid>`), read-only HMAC hash-chain verification & tampering detection (`verify_audit_chain`), bulk+instance ORM guards, Alembic PostgreSQL `BEFORE UPDATE`/`BEFORE DELETE` trigger migration (`9b7d2c4e1a30`), and Pytest audit suite (`tests/test_audit.py`).
+- **Phase 6 (Completed):** Environment-driven `DATABASE_URL` / `TEST_DATABASE_URL` configuration, `redact_database_uri()`, dialect-aware PostgreSQL pooling (`DB_POOL_*`), startup/runtime/transaction rollback handling (`503`/`500`/`409`), `check_database_health()`, Alembic rollback hardening, least-privilege DB role documentation, `tests/test_database_config.py`, and `tests/test_postgres_integration.py`.
+- **Phase 7 (Completed):** Hardened `ProductionConfig` (`DEBUG=False`, `SESSION_COOKIE_SECURE=True`, `ProxyFix`, `Strict-Transport-Security`, `Permissions-Policy`, PostgreSQL & `AUDIT_HMAC_KEY` enforced in production), `normalize_database_uri()`, `GET /health`, `gunicorn.conf.py`, `Procfile`, `requirements.txt` (`gunicorn`), `tests/test_production_readiness.py` (`4 passed`).
+- **Phase 8 (Verified Locally Against PostgreSQL 16; Render Deployment Pending):** Prepared `render.yaml` Blueprint (`trustvault-web` `plan: starter` with persistent private disk `/var/data/trustvault/uploads`, `preDeployCommand: flask db upgrade`, `trustvault-db` `plan: basic-256mb`), fixed `db.session.remove()` lock cleanup in PostgreSQL tests and `ENABLE_PROXY_FIX` test isolation, and verified **70 passed, 0 failed, 0 skipped** against live PostgreSQL 16 (`trustvault_test_db`). Magic-byte inspection, rate limiting, and hosted Render deployment remain pending.
 
 ---
 
@@ -176,5 +177,17 @@ This file documents the engineering prompts, design constraints, and architectur
 3. **Verification (`tests/test_production_readiness.py`):**
    - Added 4 tests covering production config invariants/rejections, `GET /health`, deployment artifact hygiene, and end-to-end G1–G5 verification.
    - Ran `.venv\Scripts\python.exe -m pytest -v -rs`: **67 passed** (SQLite/config/production-readiness), **0 PostgreSQL passed**, **3 PostgreSQL skipped**, **0 failed**.
+
+---
+
+## Phase 8: Render Blueprint & Live PostgreSQL 16 Verification
+
+### Key Implementation & Verification Outcomes
+1. **Render Blueprint (`render.yaml`, `README.md`, `tests/test_production_readiness.py`):**
+   - Added `render.yaml` defining `trustvault-web` (`runtime: python`, `plan: starter`, `preDeployCommand: flask db upgrade`, `startCommand: gunicorn --config gunicorn.conf.py run:app`, `healthCheckPath: /health`, persistent disk mounted at `/var/data/trustvault/uploads`) and `trustvault-db` (`plan: basic-256mb`), with `generateValue: true` for `SECRET_KEY` and `AUDIT_HMAC_KEY` and `fromDatabase` wiring for `DATABASE_URL`.
+2. **Live PostgreSQL 16 Test Fixes & Full Suite Run (`tests/test_audit.py`, `tests/test_postgres_integration.py`, `tests/test_production_readiness.py`):**
+   - Added `db.session.remove()` before `migrate_downgrade`/`migrate_upgrade`/`_reset_pg_schema()` in PostgreSQL trigger/integration tests to prevent `ACCESS SHARE` / `DROP TRIGGER` self-deadlocks across pooled connections.
+   - Passed explicit `ENABLE_PROXY_FIX=True` in `test_production_config_invariants_and_rejections` so local `.env` `ENABLE_PROXY_FIX=false` does not override `ProductionConfig` proxy middleware verification.
+   - Executed `.venv\Scripts\python.exe -m pytest -v -rs` against local PostgreSQL 16 (`trustvault_test_db`): **70 passed, 0 failed, 0 skipped** (including all **3** PostgreSQL integration/audit-trigger tests verifying live `BEFORE UPDATE` and `BEFORE DELETE` rejection on `audit_logs`, and all **4** production-readiness tests). Hosted Render deployment remains pending.
 
 

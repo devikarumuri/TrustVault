@@ -2,8 +2,8 @@
 
 **Snovasys Fresher Hiring Challenge 2026**
 
-> **Project Status (Phase 7 – Production Deployment & Final Security Preparation Completed; SQLite/Production-Config Suite Verified, Live PostgreSQL Suite Pending Hosted/Local PostgreSQL Server):**
-> Phases 1–7 code is implemented: hardened `ProductionConfig` (`DEBUG=False`, `TESTING=False`, `SESSION_COOKIE_SECURE=True`, `ProxyFix`, `Strict-Transport-Security`, `Permissions-Policy`, `AUDIT_HMAC_KEY` and PostgreSQL required in production), `normalize_database_uri()` for hosted `postgres://` URLs, `GET /health` readiness probe, `gunicorn.conf.py` & `Procfile` deployment configuration, dialect-aware PostgreSQL pooling, safe `503`/`500`/`409` rollback handlers, Alembic migrations (`4149add8f5e0 -> 9b7d2c4e1a30`), `Flask-Session` server-side authentication, secure upload/management, `VIEW`/`DOWNLOAD` sharing & immediate revocation, and tamper-evident HMAC audit trail. Across 70 collected Pytest tests on this host, **67 SQLite/config/production-readiness tests passed**, **0 failed**, **0 PostgreSQL tests passed**, and **3 PostgreSQL live-server tests were skipped** because no PostgreSQL server or `TEST_DATABASE_URL` is configured locally.
+> **Project Status (Phases 1–8 – Verified Against Live PostgreSQL 16; Render Blueprint Ready, Hosted Deployment Pending):**
+> Phases 1–8 code and tests are verified: hardened `ProductionConfig` (`DEBUG=False`, `TESTING=False`, `SESSION_COOKIE_SECURE=True`, `ProxyFix`, `Strict-Transport-Security`, `Permissions-Policy`, `AUDIT_HMAC_KEY` and PostgreSQL required in production), `normalize_database_uri()` for hosted `postgres://` URLs, `GET /health` readiness probe, `render.yaml` Blueprint, `gunicorn.conf.py` & `Procfile`, dialect-aware PostgreSQL pooling, safe `503`/`500`/`409` rollback handlers, Alembic migrations (`4149add8f5e0 -> 9b7d2c4e1a30`), `Flask-Session` server-side authentication, secure upload/management, `VIEW`/`DOWNLOAD` sharing & immediate revocation, and tamper-evident HMAC audit trail. Across 70 collected Pytest tests executed against live PostgreSQL 16 (`trustvault_test_db`), **70 passed**, **0 failed**, and **0 skipped** (including all **3** PostgreSQL integration/audit-trigger tests and **4** production-readiness tests). Hosted Render deployment remains pending.
 
 ---
 
@@ -236,17 +236,18 @@ Records security-relevant actions (`actor_id`, `document_id`, `target_user_id`, 
    ```bash
    python -m pytest -v -rs
    ```
-   **Current observed test results on this host (70 collected items):**
-   - **SQLite / config / production-readiness tests:** `67 passed` (`15` in `test_auth.py`, `24` in `test_documents.py`, `10` in `test_sharing.py`, `9` in `test_audit.py`, `5` in `test_database_config.py`, `4` in `test_production_readiness.py`)
-   - **PostgreSQL live-server tests:** `0 passed`, `3 skipped` (`test_postgresql_triggers_reject_direct_update_and_delete` in `tests/test_audit.py`, plus `test_postgres_connectivity_pooling_and_migrations` and `test_postgres_full_security_workflow_and_audit_triggers` in `tests/test_postgres_integration.py`) — explicitly skipped because no PostgreSQL instance or `TEST_DATABASE_URL` is configured on this host
-   - **Failed:** `0`
-5. **Execute live PostgreSQL verification against a real PostgreSQL instance:**
-   Once PostgreSQL is running and `TEST_DATABASE_URL` in `.env` points to `trustvault_test_db`:
+   **Latest observed test results against live PostgreSQL 16 (`trustvault_test_db`, 70 collected items):**
+   - **Full Pytest suite:** `70 passed`, `0 failed`, `0 skipped`
+   - **PostgreSQL 16 integration & audit-trigger tests (`-m postgres`):** `3 passed` (`test_postgresql_triggers_reject_direct_update_and_delete` in `tests/test_audit.py`, plus `test_postgres_connectivity_pooling_and_migrations` and `test_postgres_full_security_workflow_and_audit_triggers` in `tests/test_postgres_integration.py`) — confirming live `BEFORE UPDATE` and `BEFORE DELETE` trigger rejection on `audit_logs`
+   - **Production-readiness tests (`tests/test_production_readiness.py`):** `4 passed`
+   - **Core auth, documents, sharing, audit & DB-config tests:** `63 passed` (`15` in `test_auth.py`, `24` in `test_documents.py`, `10` in `test_sharing.py`, `9` in `test_audit.py`, `5` in `test_database_config.py`)
+   *(Note: If `TEST_DATABASE_URL` is unset, those 3 `@pytest.mark.postgres` tests skip explicitly rather than running on SQLite.)*
+5. **Run PostgreSQL-only tests directly:**
+   When `TEST_DATABASE_URL` in `.env` points to `trustvault_test_db`:
    ```bash
    python -m pytest -v -rs -m postgres
    python -m pytest -v -rs
    ```
-   (Verify `pytest` reports `70 passed, 0 skipped` only after live PostgreSQL execution completes.)
 
 ---
 

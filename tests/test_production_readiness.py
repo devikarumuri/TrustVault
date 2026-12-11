@@ -82,6 +82,7 @@ def test_production_config_invariants_and_rejections(tmp_path: Path, monkeypatch
             "AUDIT_HMAC_KEY": secrets.token_hex(32),
             "SQLALCHEMY_DATABASE_URI": raw_hosted,
             "UPLOAD_FOLDER": str(tmp_path / "uploads_prod_ok"),
+            "ENABLE_PROXY_FIX": True,
         },
     )
     assert isinstance(prod_app.wsgi_app, ProxyFix)
