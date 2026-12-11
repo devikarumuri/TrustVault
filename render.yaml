@@ -1,16 +1,15 @@
+# Render Free Blueprint configuration ($0/month).
+# Note: Render Free web services use ephemeral local storage; uploaded files in
+# `uploads` are lost on 15-minute idle spin-down, restart, or redeploy, and Free
+# PostgreSQL databases expire after 30 days.
 services:
   - type: web
     name: trustvault-web
     runtime: python
-    plan: starter
+    plan: free
     buildCommand: pip install -r requirements.txt
-    preDeployCommand: flask db upgrade
-    startCommand: gunicorn --config gunicorn.conf.py run:app
+    startCommand: flask db upgrade && gunicorn --config gunicorn.conf.py run:app
     healthCheckPath: /health
-    disk:
-      name: trustvault-uploads
-      mountPath: /var/data/trustvault/uploads
-      sizeGB: 1
     envVars:
       - key: FLASK_APP
         value: run.py
@@ -19,7 +18,7 @@ services:
       - key: ENABLE_PROXY_FIX
         value: "true"
       - key: UPLOAD_FOLDER
-        value: /var/data/trustvault/uploads
+        value: uploads
       - key: SECRET_KEY
         generateValue: true
       - key: AUDIT_HMAC_KEY
@@ -43,6 +42,6 @@ services:
 
 databases:
   - name: trustvault-db
-    plan: basic-256mb
+    plan: free
     databaseName: trustvault_db
     user: trustvault_user

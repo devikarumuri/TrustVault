@@ -251,16 +251,17 @@ Records security-relevant actions (`actor_id`, `document_id`, `target_user_id`, 
 
 ---
 
-## Production Deployment Guide (Phase 7 & Render Blueprint)
+## Production Deployment Guide (Phase 7 & Render Free Blueprint)
 
-1. **Deployment Artifacts:**
-   - [render.yaml](render.yaml): Render Blueprint defining the `trustvault-web` Python web service (`plan: starter`, `preDeployCommand: flask db upgrade`, `startCommand: gunicorn --config gunicorn.conf.py run:app`, `healthCheckPath: /health`, persistent private disk mounted at `/var/data/trustvault/uploads`) and managed PostgreSQL database `trustvault-db` (`trustvault_db` / `trustvault_user`), with `generateValue: true` for `SECRET_KEY` and `AUDIT_HMAC_KEY` and `fromDatabase` wiring for `DATABASE_URL`.
+1. **Deployment Artifacts ($0/month Free Tier):**
+   - [render.yaml](render.yaml): Render Blueprint defining the `trustvault-web` Python web service (`plan: free`, `startCommand: flask db upgrade && gunicorn --config gunicorn.conf.py run:app`, `healthCheckPath: /health`, private ephemeral `UPLOAD_FOLDER=uploads` outside `app/static/`) and managed PostgreSQL database `trustvault-db` (`plan: free`, `trustvault_db` / `trustvault_user`), with `generateValue: true` for `SECRET_KEY` and `AUDIT_HMAC_KEY` and `fromDatabase` wiring for `DATABASE_URL`.
    - `Procfile`: `release: flask db upgrade` and `web: gunicorn --config gunicorn.conf.py run:app`
    - `gunicorn.conf.py`: Binds `0.0.0.0:$PORT`, uses `gthread` workers (`WEB_CONCURRENCY=2`, `GUNICORN_THREADS=4`), logs to stdout/stderr, and trusts reverse-proxy headers (`FORWARDED_ALLOW_IPS`).
    - Healthcheck endpoint: `GET /health` returns `200 {"status": "healthy"}` or `503 {"status": "unhealthy"}` without exposing secrets.
+   - **Render Free Tier Limitations:** Render Free web services spin down after 15 minutes of inactivity and use an **ephemeral filesystem** (uploaded files in `uploads/` are wiped on sleep, restart, or redeploy, while DB metadata remains), and Free PostgreSQL databases expire after 30 days. For persistent file storage across restarts, upgrade to a paid web plan + Persistent Disk (`sizeGB: 1`).
 2. **Deploying via Render Blueprint:**
    1. Connect your private GitHub repository (`https://github.com/devikarumuri/TrustVault`) in the Render Dashboard under **Blueprints -> New Blueprint Instance**.
-   2. Render reads `render.yaml`, provisions `trustvault-db` and `trustvault-web`, mounts `/var/data/trustvault/uploads` outside `app/static/`, generates `SECRET_KEY` and `AUDIT_HMAC_KEY`, wires `DATABASE_URL`, runs `pip install -r requirements.txt`, executes `flask db upgrade` (`4149add8f5e0 -> 9b7d2c4e1a30`), and boots Gunicorn.
+   2. Render reads `render.yaml`, provisions `trustvault-db` (`free`) and `trustvault-web` (`free`), generates `SECRET_KEY` and `AUDIT_HMAC_KEY`, wires `DATABASE_URL`, runs `pip install -r requirements.txt`, executes `flask db upgrade` (`4149add8f5e0 -> 9b7d2c4e1a30`) before starting Gunicorn, and exposes the app over HTTPS.
    3. Verify `GET /health` returns HTTP `200 {"status": "healthy"}` over HTTPS.
 3. **Post-Deploy Least-Privilege Database Role Hardening:**
    - After `flask db upgrade` completes as `trustvault_user` (schema owner), connect to `trustvault_db` as `trustvault_user` (or admin) and apply the `trustvault_app` SQL grants from the PostgreSQL section above (`REVOKE UPDATE, DELETE, TRUNCATE ON TABLE audit_logs FROM trustvault_app;`), then update `DATABASE_URL` in Render's **Environment** tab to use `trustvault_app`.

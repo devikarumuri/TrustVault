@@ -139,10 +139,14 @@ def test_deployment_artifacts_and_secret_hygiene():
 
     render_yaml = (root / "render.yaml").read_text(encoding="utf-8")
     assert "runtime: python" in render_yaml
-    assert "preDeployCommand: flask db upgrade" in render_yaml
-    assert "startCommand: gunicorn --config gunicorn.conf.py run:app" in render_yaml
+    assert "plan: free" in render_yaml
+    assert "plan: starter" not in render_yaml
+    assert "plan: basic-256mb" not in render_yaml
+    assert "preDeployCommand:" not in render_yaml
+    assert "disk:" not in render_yaml
+    assert "startCommand: flask db upgrade && gunicorn --config gunicorn.conf.py run:app" in render_yaml
     assert "healthCheckPath: /health" in render_yaml
-    assert "mountPath: /var/data/trustvault/uploads" in render_yaml
+    assert "value: uploads" in render_yaml
     assert "key: SECRET_KEY" in render_yaml
     assert "key: AUDIT_HMAC_KEY" in render_yaml
     assert "key: DATABASE_URL" in render_yaml
