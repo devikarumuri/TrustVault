@@ -38,7 +38,7 @@ def _parse_int(value: str | None, default: int, *, min_value: int = 1) -> int:
 
 
 def normalize_database_uri(uri: str | None) -> str | None:
-    """Normalize hosted PostgreSQL URIs (`postgres://` -> `postgresql+psycopg2://`)."""
+    """Normalize hosted PostgreSQL URIs (`postgres://` / `postgresql://` -> `postgresql+psycopg2://`)."""
     if uri is None:
         return None
     if not isinstance(uri, str):
@@ -46,8 +46,11 @@ def normalize_database_uri(uri: str | None) -> str | None:
     cleaned = uri.strip()
     if not cleaned:
         return cleaned
-    if cleaned.lower().startswith("postgres://"):
+    lowered = cleaned.lower()
+    if lowered.startswith("postgres://"):
         return "postgresql+psycopg2://" + cleaned[len("postgres://") :]
+    if lowered.startswith("postgresql://"):
+        return "postgresql+psycopg2://" + cleaned[len("postgresql://") :]
     return cleaned
 
 

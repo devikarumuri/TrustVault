@@ -68,11 +68,14 @@ def test_production_config_invariants_and_rejections(tmp_path: Path, monkeypatch
         with pytest.raises(RuntimeError, match=match_text):
             create_app(config_name="production", config_overrides=overrides)
 
-    # Hosted postgres:// URI is normalized to postgresql+psycopg2:// and masked safely.
+    # Hosted postgres:// and bare postgresql:// URIs are normalized to postgresql+psycopg2://.
     raw_hosted = "postgres://tv_user:TopSecret99@pg.example.com:5432/trustvault"
     normalized = normalize_database_uri(raw_hosted)
     assert normalized.startswith("postgresql+psycopg2://")
+    bare_postgresql = "postgresql://tv_user:TopSecret99@pg.example.com:5432/trustvault"
+    assert normalize_database_uri(bare_postgresql).startswith("postgresql+psycopg2://")
     assert "TopSecret99" not in redact_database_uri(raw_hosted)
+    assert "TopSecret99" not in redact_database_uri(bare_postgresql)
 
     monkeypatch.setattr(app_pkg, "_init_server_session", lambda flask_app: None)
     prod_app = create_app(
